@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Máquina de Turing — Decodificador</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,300;0,400;0,500;0,600;1,300&family=IBM+Plex+Sans:wght@300;400;500&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+  <img src="LOGO_IBERO.png" alt="Logo" id="logo_ibero" /></img>
+
+  <header>
+    <p class="eyebrow">Matemáticas discretas</p>
+    <h1>Máquina de <span>Turing</span><br>Decodificador de Claves ABC inverso</h1>
+  </header>
+
+  <!-- Input card -->
+  <div class="card">
+    <div class="card-body">
+      <label class="input-label" for="tape-input">Ingresa la cinta — números separados por espacios o comas</label>
+      <div class="input-row">
+        <input id="tape-input" type="text" placeholder="Ej: 8 15 12 1" autocomplete="off" spellcheck="false" />
+        <button class="btn btn-accent" onclick="loadTape()">Decodificar →</button>
+      </div>
+      <div id="error-msg"></div>
+    </div>
+  </div>
+
+  <!-- Simulator card -->
+  <div class="card" id="sim-card" style="display:none">
+    <div class="card-header">
+      <div class="dot" style="background:#2ec76e"></div>
+      <div class="dot" style="background:#4a9eff"></div>
+      <div class="dot" style="background:#00e5c3"></div>
+      <span style="font-family:var(--mono);font-size:12px;color:var(--txt3);margin-left:6px">simulacion.tm</span>
+      <span style="font-family:var(--mono);font-size:11px;color:var(--txt3);margin-left:auto" id="step-counter">paso
+        0</span>
+    </div>
+    <div class="card-body">
+
+      <div class="state-area">
+        <span class="state-badge badge-q0" id="state-badge">q0</span>
+        <span class="state-desc" id="state-desc">Listo para iniciar</span>
+      </div>
+
+      <div class="tape-label">Cinta de entrada / salida</div>
+      <div class="tape-scroller">
+        <div class="head-indicators" id="head-row"></div>
+        <div class="tape-track" id="tape-track"></div>
+      </div>
+
+      <div class="output-band">
+        <span class="out-label">Salida</span>
+        <div class="out-chars" id="out-chars"></div>
+        <span class="out-pending" id="out-pending"></span>
+      </div>
+
+      <div class="controls">
+        <button class="btn btn-accent" id="btn-step" onclick="step()">▶ Siguiente paso</button>
+        <button class="btn" id="btn-run" onclick="runAll()">▶▶ Ejecutar todo</button>
+        <button class="btn" onclick="resetSim()">↺ Reiniciar</button>
+        <button class="btn" onclick="newTape()" style="margin-left:auto">Nueva cinta</button>
+      </div>
+
+      <div class="log-section">
+        <div class="log-title">Registro de transiciones</div>
+        <div id="log-container"></div>
+      </div>
+
+      <div class="sep"></div>
+
+      <button class="ref-toggle" onclick="toggleRef()">
+        <span id="ref-arrow">▸</span> Tabla de transición completa
+      </button>
+      <div class="ref-content" id="ref-content">
+        <table class="trans-table">
+          <thead>
+            <tr>
+              <th>Estado</th>
+              <th>Símbolo leído</th>
+              <th>Escribe</th>
+              <th>Movimiento</th>
+              <th>Sig. estado</th>
+              <th>Descripción</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="q-tag q-q0">q0</span></td>
+              <td>n ∈ {1..26}</td>
+              <td>n</td>
+              <td>—</td>
+              <td><span class="q-tag q-q1">q1</span></td>
+              <td>Inicializa, pasa a lectura</td>
+            </tr>
+            <tr>
+              <td><span class="q-tag q-q0">q0</span></td>
+              <td>□</td>
+              <td>□</td>
+              <td>—</td>
+              <td><span class="q-tag q-qf">qf</span></td>
+              <td>Cinta vacía → termina</td>
+            </tr>
+            <tr>
+              <td><span class="q-tag q-q1">q1</span></td>
+              <td>n ∈ {1..26}</td>
+              <td>n</td>
+              <td>—</td>
+              <td><span class="q-tag q-q2">q2</span></td>
+              <td>Lee número → consulta tabla</td>
+            </tr>
+            <tr>
+              <td><span class="q-tag q-q1">q1</span></td>
+              <td>□</td>
+              <td>□</td>
+              <td>—</td>
+              <td><span class="q-tag q-qf">qf</span></td>
+              <td>Fin de cinta → acepta</td>
+            </tr>
+            <tr>
+              <td><span class="q-tag q-q2">q2</span></td>
+              <td>n ∈ {1..26}</td>
+              <td>chr(27−n)</td>
+              <td>▶ R</td>
+              <td><span class="q-tag q-q3">q3</span></td>
+              <td>Aplica δ, escribe letra</td>
+            </tr>
+            <tr>
+              <td><span class="q-tag q-q3">q3</span></td>
+              <td>cualquiera</td>
+              <td>—</td>
+              <td>▶ R</td>
+              <td><span class="q-tag q-q1">q1</span></td>
+              <td>Avanza cabezal, vuelve a leer</td>
+            </tr>
+            <tr>
+              <td><span class="q-tag q-q3">q3</span></td>
+              <td>□</td>
+              <td>□</td>
+              <td>—</td>
+              <td><span class="q-tag q-qf">qf</span></td>
+              <td>Fin de cinta → acepta</td>
+            </tr>
+            <tr>
+              <td><span class="q-tag q-qf">qf</span></td>
+              <td>—</td>
+              <td>—</td>
+              <td>—</td>
+              <td><span class="q-tag q-qf">qf</span></td>
+              <td>Estado de aceptación final</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+
+</html>
